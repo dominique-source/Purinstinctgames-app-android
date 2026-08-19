@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { App as CapacitorApp } from "@capacitor/app";
 import { fbRef, set, onValue, off, toFb, fromFb, queuesToFb, queuesFromFb, fbUpdate, ensureAuth, allocPlayerId } from "./firebase.js";
 import { ZONES, ZK, AUG_GAMES, zn } from "./config/zones.js";
 import { FONTS } from "./config/fonts.js";
@@ -140,6 +141,29 @@ export default function PurInstinctApp(){
 
   const liveModeRef=useRef(liveMode);
   useEffect(()=>{liveModeRef.current=liveMode;},[liveMode]);
+
+  // Bouton retour matériel Android: l'app est un SPA à écrans (state `view`,
+  // pas de routing URL), donc pas d'historique navigateur natif à intercepter.
+  // On rejoue le même principe nous-mêmes: chaque changement de `view` empile
+  // l'écran précédent; le bouton retour dépile et y retourne. Pile vide (tout
+  // premier écran, ex. login/kiosk) -> on quitte l'app plutôt que de rester
+  // bloqué sans sortie possible.
+  const viewHistoryRef=useRef([]);
+  const prevViewRef=useRef(view);
+  const isPoppingViewRef=useRef(false);
+  useEffect(()=>{
+    if(isPoppingViewRef.current){ isPoppingViewRef.current=false; }
+    else{ viewHistoryRef.current.push(prevViewRef.current); }
+    prevViewRef.current=view;
+  },[view]);
+  useEffect(()=>{
+    const listenerPromise=CapacitorApp.addListener("backButton",()=>{
+      const previous=viewHistoryRef.current.pop();
+      if(previous){ isPoppingViewRef.current=true; setView(previous); }
+      else{ CapacitorApp.exitApp(); }
+    });
+    return ()=>{ listenerPromise.then(l=>l.remove()); };
+  },[]);
 
   // Mode Développeur: activationMode y est délibérément un aperçu LOCAL
   // (setActivationMode, jamais syncActivationMode — voir enterDevPreview).
