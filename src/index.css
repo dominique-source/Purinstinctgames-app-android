@@ -1,0 +1,6 @@
+/* PurInstinct global stylesheet.
+   Entry point that composes the design-system layers.
+   (Replaces the former Vite starter template CSS.) */
+@import './styles/tokens.css';
+@import './styles/base.css';
+@import './styles/components.css';
