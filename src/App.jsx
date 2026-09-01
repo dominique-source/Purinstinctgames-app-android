@@ -106,7 +106,19 @@ export default function PurInstinctApp(){
   });
   const [liveMode,setLiveMode]=useState(false);
   const [fbReady,setFbReady]=useState(false);
-  const [lang,setLang]=useState("fr");
+  // Préférence de langue partagée avec le site public (purinstinctgames.com) via la
+  // même clé localStorage "pi_lang" — le site et l'app tournent sous le même domaine
+  // (rewrite Vercel /app/* -> app déployée), donc localStorage y est déjà partagé.
+  const [lang,setLang]=useState(()=>{
+    try{
+      const stored=localStorage.getItem("pi_lang");
+      if(stored==="fr"||stored==="en") return stored;
+    }catch{ /* localStorage indisponible (navigation privée, etc.) */ }
+    return "fr";
+  });
+  useEffect(()=>{
+    try{ localStorage.setItem("pi_lang",lang); }catch{ /* localStorage indisponible */ }
+  },[lang]);
   const [isTestMode,setIsTestMode]=useState(false);
   // true dès qu'on est entré via le Mode Développeur (DevHub) — affiche un
   // bouton de sortie flottant sur les écrans qui n'ont normalement aucune
