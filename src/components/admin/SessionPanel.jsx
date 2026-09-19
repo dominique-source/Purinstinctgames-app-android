@@ -1,13 +1,16 @@
 import { useState } from "react";
 import QRCode from "qrcode";
-import { useZn, useT } from "../../hooks/useLang.js";
-import { S } from "../shared/styles.js";
+import { useT } from "../../hooks/useLang.js";
 import { RosterEditor } from "./RosterEditor.jsx";
 import { BASE_URL } from "../../config/constants.js";
+import { Button } from "../ui/Button.jsx";
+import { Panel, Eyebrow } from "../ui/Panel.jsx";
+import { Badge } from "../ui/Status.jsx";
+import { Modal } from "../ui/Modal.jsx";
+import { Bib } from "../shared/Bib.jsx";
 
 export function SessionPanel({rosters,players,allPlayers,activeRosterId,onActivate,onSetActiveRoster,onUpdateRoster,onAddPlayer,onCreateRoster,onDeleteRoster,onRemovePlayer,onOpenDossier,rosterCodes,onUpdateCodes,pendingSessions,onDismissPending,onPromotePending,onAddGroupToQueue}){
   const t=useT();
-  const zn=useZn();
   const [editIdx,setEditIdx]=useState(null);
   const [addName,setAddName]=useState("");
   const [addGender,setAddGender]=useState("M");
@@ -70,15 +73,15 @@ export function SessionPanel({rosters,players,allPlayers,activeRosterId,onActiva
   }
 
   return(
-    <div className="anim-up">
+    <div className="pi-anim-up">
       {/* Current session */}
-      <div style={{...S.card(),marginBottom:16,border:"1px solid #B8E02040"}}>
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
+      <Panel style={{marginBottom:"var(--pi-s4)",borderColor:"var(--pi-lime-line)"}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"var(--pi-s3)"}}>
           <div>
-            <div style={{color:"#B8E020",fontWeight:700,fontSize:14}}>{t.activeSession}</div>
-            <div style={{color:"#6b7280",fontSize:12,marginTop:2}}>{players.length} {t.playerCount}</div>
+            <Eyebrow style={{color:"var(--pi-lime)",marginBottom:2}}>{t.activeSession}</Eyebrow>
+            <div style={{color:"var(--pi-text-3)",fontSize:"var(--pi-fs-label)"}}>{players.length} {t.playerCount}</div>
           </div>
-          <div style={{fontFamily:"'Barlow Condensed',sans-serif",fontWeight:900,fontSize:28,color:"#B8E020"}}>{players.length}</div>
+          <div style={{fontFamily:"var(--pi-font-display)",fontWeight:900,fontSize:28,color:"var(--pi-lime)"}}>{players.length}</div>
         </div>
         {/* Code + QR de la session active */}
         {(()=>{
@@ -86,89 +89,74 @@ export function SessionPanel({rosters,players,allPlayers,activeRosterId,onActiva
           const activeRoster=rosters.find(r=>r.id===activeRosterId);
           if(!activeCode&&!activeRoster) return null;
           return(
-            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
-              background:"#0d1508",clipPath:S.clip(10),padding:"10px 14px",marginBottom:12,
-              border:"1px solid #B8E02040"}}>
+            <Panel variant="hero" style={{display:"flex",alignItems:"center",justifyContent:"space-between",
+              padding:"var(--pi-s3) var(--pi-s4)",marginBottom:"var(--pi-s3)"}}>
               <div>
-                <div style={{fontSize:10,color:"#4b5563",letterSpacing:2,textTransform:"uppercase",marginBottom:2}}>Code de la partie</div>
+                <Eyebrow style={{marginBottom:2}}>Code de la partie</Eyebrow>
                 {activeCode
-                  ?<div style={{fontFamily:"'Barlow Condensed',sans-serif",fontWeight:900,fontStyle:"italic",fontSize:36,
-                      color:"#B8E020",letterSpacing:8,lineHeight:1,textShadow:"0 0 24px #B8E02040"}}>{activeCode}</div>
-                  :<div style={{fontSize:12,color:"#4b5563"}}>Aucun code — générer dans les listes</div>}
+                  ?<div style={{fontFamily:"var(--pi-font-display)",fontWeight:900,fontStyle:"italic",fontSize:36,
+                      color:"var(--pi-lime)",letterSpacing:8,lineHeight:1,textShadow:"0 0 24px var(--pi-lime-glow)"}}>{activeCode}</div>
+                  :<div style={{fontSize:"var(--pi-fs-body)",color:"var(--pi-text-3)"}}>Aucun code — générer dans les listes</div>}
               </div>
               {activeCode&&activeRoster&&(
-                <button onClick={()=>generateQR(activeRoster)}
-                  style={{...S.btn("#B8E020"),padding:"8px 14px",fontSize:13,fontWeight:700}}>
-                  📲 QR
-                </button>
+                <Button variant="secondary" onClick={()=>generateQR(activeRoster)}>📲 QR</Button>
               )}
-            </div>
+            </Panel>
           );
         })()}
         {/* Joueurs de la session active seulement */}
         {players.length>0&&(
-          <div style={{display:"flex",flexDirection:"column",gap:3,marginBottom:12,maxHeight:200,overflowY:"auto"}}>
+          <div style={{display:"flex",flexDirection:"column",gap:3,marginBottom:"var(--pi-s3)",maxHeight:200,overflowY:"auto"}}>
             {[...players].sort((a,b)=>b.id-a.id).map(p=>(
-              <div key={p.id} style={{...S.row(),gap:8,padding:"5px 10px",borderRadius:8,background:"#111827"}}>
-                <div style={{fontFamily:"'Barlow Condensed',sans-serif",fontWeight:900,fontSize:13,
-                  color:"#B8E020",width:22,flexShrink:0}}>#{p.number}</div>
-                <span style={{color:"#fff",fontSize:12,flex:1}}>{p.name}</span>
-                <span style={{fontSize:10,color:"#4b5563"}}>{p.gender==="F"?"F":"H"}</span>
-                {onOpenDossier&&<button onClick={()=>onOpenDossier(p.id)}
-                  style={{fontSize:10,padding:"2px 6px",borderRadius:6,border:"1px solid #374151",
-                    background:"#1f2937",color:"#9ca3af",cursor:"pointer"}}>Profil</button>}
-                {onRemovePlayer&&<button onClick={()=>{if(window.confirm("Supprimer "+p.name+" ?"))onRemovePlayer(p.id);}}
-                  style={{fontSize:10,padding:"2px 6px",borderRadius:6,border:"1px solid #ef444440",
-                    background:"#ef444415",color:"#ef4444",cursor:"pointer"}}
-                  onMouseEnter={e=>e.currentTarget.style.background="#ef444430"}
-                  onMouseLeave={e=>e.currentTarget.style.background="#ef444415"}>Supprimer</button>}
+              <div key={p.id} style={{display:"flex",alignItems:"center",gap:"var(--pi-s2)",padding:"5px 10px",
+                borderRadius:"var(--pi-r-md)",background:"var(--pi-surface-2)"}}>
+                <Bib n={p.number} size="sm"/>
+                <span style={{color:"var(--pi-text)",fontSize:"var(--pi-fs-body)",flex:1}}>{p.name}</span>
+                <span style={{fontSize:"var(--pi-fs-label)",color:"var(--pi-text-3)"}}>{p.gender==="F"?"F":"H"}</span>
+                {onOpenDossier&&<Button variant="secondary" size="sm" onClick={()=>onOpenDossier(p.id)}>Profil</Button>}
+                {onRemovePlayer&&<Button variant="danger" size="sm"
+                  onClick={()=>{if(window.confirm("Supprimer "+p.name+" ?"))onRemovePlayer(p.id);}}>Supprimer</Button>}
               </div>
             ))}
           </div>
         )}
-        <div style={{...S.label(),marginBottom:8}}>{t.addNow}</div>
-        <div style={{display:"flex",gap:8}}>
+        <Eyebrow style={{marginBottom:"var(--pi-s2)"}}>{t.addNow}</Eyebrow>
+        <div style={{display:"flex",gap:"var(--pi-s2)"}}>
           <input value={addName} onChange={e=>setAddName(e.target.value)}
             onKeyDown={e=>{if(e.key==="Enter")handleAdd();}}
-            placeholder={t.playerName}
-            style={{flex:1,padding:"8px 12px",borderRadius:10,border:"1px solid #1f2937",background:"#0A0A0A",color:"#fff",fontSize:13,outline:"none"}}/>
-          <select value={addGender} onChange={e=>setAddGender(e.target.value)}
-            style={{padding:"8px 10px",borderRadius:10,border:"1px solid #1f2937",background:"#0A0A0A",color:"#9ca3af",fontSize:13,outline:"none"}}>
+            placeholder={t.playerName} className="pi-input" style={{flex:1}}/>
+          <select value={addGender} onChange={e=>setAddGender(e.target.value)} className="pi-input" style={{width:64,flexShrink:0}}>
             <option value="M">H</option><option value="F">F</option>
           </select>
-          <button onClick={handleAdd} style={{...S.btn("#B8E020"),padding:"8px 14px"}}>{t.addBtn}</button>
+          <Button variant="secondary" onClick={handleAdd}>{t.addBtn}</Button>
         </div>
-      </div>
+      </Panel>
 
-      {/* Vue QR plein écran */}
+      {/* Vue QR */}
       {activeQR&&qrMap[activeQR]&&(()=>{
         const r=rosters.find(x=>x.id===activeQR);
         const code=getCode(activeQR);
         const url=`${BASE_URL}?session=${code}`;
         return(
-          <div style={{position:"fixed",inset:0,zIndex:60,background:"rgba(0,0,0,.92)",
-            display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:20}}>
-            <div style={{...S.card(),border:"2px solid #B8E02040",maxWidth:340,width:"100%",textAlign:"center"}}>
-              <div style={{color:"#fff",fontWeight:700,fontSize:16,marginBottom:4}}>{r?.name}</div>
-              <div style={{fontSize:12,color:"#4b5563",marginBottom:16}}>
-                Code de partie : <span style={{color:"#B8E020",fontWeight:900,fontSize:22,
-                  fontFamily:"'Barlow Condensed',sans-serif"}}>{code}</span>
+          <Modal open onClose={()=>setActiveQR(null)} labelledBy="pi-qr-title">
+            <div style={{textAlign:"center"}}>
+              <div id="pi-qr-title" style={{color:"var(--pi-text)",fontWeight:"var(--pi-fw-bold)",fontSize:"var(--pi-fs-card)",marginBottom:4}}>{r?.name}</div>
+              <div style={{fontSize:"var(--pi-fs-label)",color:"var(--pi-text-3)",marginBottom:"var(--pi-s4)"}}>
+                Code de partie : <span style={{color:"var(--pi-lime)",fontWeight:900,fontSize:22,
+                  fontFamily:"var(--pi-font-display)"}}>{code}</span>
               </div>
-              <div style={{display:"inline-block",padding:12,background:"#fff",borderRadius:12,marginBottom:12}}>
+              <div style={{display:"inline-block",padding:"var(--pi-s3)",background:"#fff",borderRadius:"var(--pi-r-md)",marginBottom:"var(--pi-s3)"}}>
                 <img src={qrMap[activeQR]} alt="QR" style={{width:200,height:200,display:"block"}}/>
               </div>
-              <div style={{fontSize:10,color:"#374151",marginBottom:14,wordBreak:"break-all",
-                padding:"6px 10px",borderRadius:8,background:"#111827"}}>{url}</div>
-              <div style={{display:"flex",gap:8,justifyContent:"center"}}>
-                <button onClick={()=>downloadQR(r)}
-                  style={{...S.btn("#B8E020"),padding:"10px 18px",fontSize:13}}>⬇ Télécharger</button>
-                <button onClick={()=>{navigator.clipboard&&navigator.clipboard.writeText(url);}}
-                  style={{...S.btn(),padding:"10px 14px",fontSize:13}}>📋 Lien</button>
-                <button onClick={()=>setActiveQR(null)}
-                  style={{...S.btn(),padding:"10px 14px",fontSize:13}}>✕</button>
+              <div style={{fontSize:"var(--pi-fs-meta)",color:"var(--pi-text-3)",marginBottom:"var(--pi-s4)",wordBreak:"break-all",
+                padding:"6px 10px",borderRadius:"var(--pi-r-sm)",background:"var(--pi-surface-2)"}}>{url}</div>
+              <div style={{display:"flex",gap:"var(--pi-s2)",justifyContent:"center",flexWrap:"wrap"}}>
+                <Button variant="primary" onClick={()=>downloadQR(r)}>⬇ Télécharger</Button>
+                <Button variant="secondary" onClick={()=>{navigator.clipboard&&navigator.clipboard.writeText(url);}}>📋 Lien</Button>
+                <Button variant="ghost" onClick={()=>setActiveQR(null)}>Fermer</Button>
               </div>
             </div>
-          </div>
+          </Modal>
         );
       })()}
 
@@ -178,49 +166,46 @@ export function SessionPanel({rosters,players,allPlayers,activeRosterId,onActiva
         const pending=(pendingSessions||[]).filter(s=>!rosterIds.has(s.id));
         if(pending.length===0) return null;
         return(
-        <div style={{marginBottom:16}}>
-          <div style={{...S.label(),marginBottom:10,color:"#f97316"}}>⏳ Sessions en attente de code ({pending.length})</div>
-          <div style={{display:"flex",flexDirection:"column",gap:8}}>
+        <div style={{marginBottom:"var(--pi-s4)"}}>
+          <Eyebrow style={{marginBottom:"var(--pi-s3)",color:"var(--pi-warn)"}}>⏳ Sessions en attente de code ({pending.length})</Eyebrow>
+          <div style={{display:"flex",flexDirection:"column",gap:"var(--pi-s2)"}}>
             {pending.map(s=>{
               const code=getCode(s.id);
               return(
-                <div key={s.id} style={{...S.card(),border:"2px solid #f9731640"}}>
-                  <div style={{...S.row(),gap:10,marginBottom:10}}>
+                <Panel key={s.id} style={{borderColor:"var(--pi-warn)",background:"var(--pi-warn-wash)"}}>
+                  <div style={{display:"flex",alignItems:"center",gap:"var(--pi-s3)",marginBottom:"var(--pi-s3)"}}>
                     <div style={{flex:1,minWidth:0}}>
-                      <div style={{color:"#fff",fontWeight:700,fontSize:14}}>{s.name}</div>
-                      <div style={{...S.row(),gap:8,marginTop:3}}>
-                        <span style={{fontSize:11,color:"#4b5563"}}>{s.gender==="F"?"Femme":"Homme"}</span>
-                        <span style={{fontSize:11,color:"#f97316"}}>Arrivé à {s.createdAt}</span>
-                        {code&&<span style={{fontSize:16,color:"#B8E020",fontWeight:700,fontFamily:"'Barlow Condensed',sans-serif",letterSpacing:3}}>🔑 {code}</span>}
+                      <div style={{color:"var(--pi-text)",fontWeight:"var(--pi-fw-bold)",fontSize:"var(--pi-fs-card)"}}>{s.name}</div>
+                      <div style={{display:"flex",alignItems:"center",gap:"var(--pi-s2)",marginTop:3,flexWrap:"wrap"}}>
+                        <span style={{fontSize:"var(--pi-fs-label)",color:"var(--pi-text-3)"}}>{s.gender==="F"?"Femme":"Homme"}</span>
+                        <Badge tone="warn">Arrivé à {s.createdAt}</Badge>
+                        {code&&<span style={{fontSize:16,color:"var(--pi-lime)",fontWeight:"var(--pi-fw-bold)",
+                          fontFamily:"var(--pi-font-display)",letterSpacing:3}}>🔑 {code}</span>}
                       </div>
                     </div>
-                    <button onClick={()=>onDismissPending&&onDismissPending(s.id)}
-                      style={{background:"none",border:"none",cursor:"pointer",color:"#374151",fontSize:16}}
-                      onMouseEnter={e=>e.target.style.color="#ef4444"}
-                      onMouseLeave={e=>e.target.style.color="#374151"}>×</button>
+                    <button onClick={()=>onDismissPending&&onDismissPending(s.id)} aria-label="Ignorer"
+                      style={{background:"none",border:"none",cursor:"pointer",color:"var(--pi-text-3)",fontSize:16}}>×</button>
                   </div>
                   {(()=>{
                     const groupPlayers=(allPlayers||[]).filter(p=>p.groupId===s.id);
                     return groupPlayers.length>0&&(
-                      <div style={{fontSize:11,color:"#B8E020",marginBottom:8,fontWeight:600}}>
+                      <div style={{fontSize:"var(--pi-fs-label)",color:"var(--pi-lime)",marginBottom:"var(--pi-s2)",fontWeight:"var(--pi-fw-semibold)"}}>
                         👥 {groupPlayers.length} joueur{groupPlayers.length>1?"s":""} dans cette session :&nbsp;
                         {groupPlayers.map(p=>p.name.split(" ")[0]).join(", ")}
                       </div>
                     );
                   })()}
-                  <div style={{display:"flex",gap:6,marginBottom:6}}>
-                    {onAddGroupToQueue&&<button onClick={(e)=>{
-                        onAddGroupToQueue(s.id,s);
-                        setAcceptedIds(prev=>new Set([...prev,s.id]));
-                        e.currentTarget.textContent="✓ Accepté!";
-                        e.currentTarget.style.background="#22c55e";
-                        e.currentTarget.disabled=true;
-                      }}
-                      style={{...S.btn("#B8E020"),flex:1,padding:"8px",fontSize:12,color:"#000",fontWeight:700}}>
-                      ✓ Accepter
-                    </button>}
-                  </div>
-                </div>
+                  {onAddGroupToQueue&&<Button variant="secondary" block
+                    className={acceptedIds.has(s.id)?"pi-anim-pop":undefined}
+                    style={acceptedIds.has(s.id)?{borderColor:"var(--pi-ok)",color:"var(--pi-ok)"}:undefined}
+                    disabled={acceptedIds.has(s.id)}
+                    onClick={()=>{
+                      onAddGroupToQueue(s.id,s);
+                      setAcceptedIds(prev=>new Set([...prev,s.id]));
+                    }}>
+                    {acceptedIds.has(s.id)?"✓ Accepté":"✓ Accepter"}
+                  </Button>}
+                </Panel>
               );
             })}
           </div>
@@ -229,8 +214,8 @@ export function SessionPanel({rosters,players,allPlayers,activeRosterId,onActiva
       })()}
 
       {/* Saved rosters */}
-      <div style={{...S.label(),marginBottom:10}}>{t.savedLists}</div>
-      <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:12}}>
+      <Eyebrow style={{marginBottom:"var(--pi-s3)"}}>{t.savedLists}</Eyebrow>
+      <div style={{display:"flex",flexDirection:"column",gap:"var(--pi-s2)",marginBottom:"var(--pi-s3)"}}>
         {rosters.map((r,i)=>{
           const code=getCode(r.id);
           const livePlayers=(allPlayers||[]).filter(p=>p.groupId===r.id);
@@ -240,88 +225,78 @@ export function SessionPanel({rosters,players,allPlayers,activeRosterId,onActiva
           const templateOnly=(r.entries||[]).filter(e=>!liveNames.has(e.name.toLowerCase()));
           const totalCount=liveCount+templateOnly.length;
           const isActive=r.id===activeRosterId;
-          const isAccepted=acceptedIds.has(r.id);
           return(
-            <div key={r.id} className={isAccepted?"pulse-accepted":""} style={{...S.card(),border:"1px solid "+(isActive?"#B8E020":code?"#B8E02030":"#1f2937")}}>
-              <div style={{...S.row(),gap:8,marginBottom:8,flexWrap:"wrap"}}>
+            <Panel key={r.id} style={{borderColor:isActive?"var(--pi-lime)":code?"var(--pi-lime-line)":"var(--pi-line)"}}>
+              <div style={{display:"flex",alignItems:"center",gap:"var(--pi-s2)",marginBottom:"var(--pi-s3)",flexWrap:"wrap"}}>
                 <div style={{flex:1,minWidth:0}}>
-                  <div style={{...S.row(),gap:6}}>
-                    <div style={{color:"#fff",fontWeight:600,fontSize:14}}>{r.name}</div>
-                    {isActive&&<span style={{fontSize:10,color:"#B8E020",fontWeight:700,padding:"1px 6px",borderRadius:6,background:"#B8E02020"}}>ACTIVE</span>}
+                  <div style={{display:"flex",alignItems:"center",gap:6}}>
+                    <div style={{color:"var(--pi-text)",fontWeight:"var(--pi-fw-semibold)",fontSize:"var(--pi-fs-card)"}}>{r.name}</div>
+                    {isActive&&<Badge tone="lime">Active</Badge>}
                   </div>
-                  <div style={{...S.row(),gap:8,marginTop:3}}>
-                    <span style={{fontSize:11,color:"#4b5563"}}>{(r.entries||[]).length} dans template</span>
-                    {liveCount>0&&<span style={{fontSize:11,color:"#B8E020",fontWeight:700}}>👥 {liveCount} inscrits</span>}
-                    {code&&<span style={{fontSize:16,color:"#B8E020",fontFamily:"'Barlow Condensed',sans-serif",fontWeight:700,letterSpacing:3}}>🔑 {code}</span>}
+                  <div style={{display:"flex",alignItems:"center",gap:"var(--pi-s2)",marginTop:3,flexWrap:"wrap"}}>
+                    <span style={{fontSize:"var(--pi-fs-label)",color:"var(--pi-text-3)"}}>{(r.entries||[]).length} dans template</span>
+                    {liveCount>0&&<span style={{fontSize:"var(--pi-fs-label)",color:"var(--pi-lime)",fontWeight:"var(--pi-fw-bold)"}}>👥 {liveCount} inscrits</span>}
+                    {code&&<span style={{fontSize:16,color:"var(--pi-lime)",fontFamily:"var(--pi-font-display)",fontWeight:"var(--pi-fw-bold)",letterSpacing:3}}>🔑 {code}</span>}
                   </div>
                 </div>
               </div>
               {totalCount>0&&(
-                <div style={{marginBottom:8}}>
+                <div style={{marginBottom:"var(--pi-s3)"}}>
                   <button onClick={()=>setExpandedRosters(prev=>({...prev,[r.id]:!prev[r.id]}))}
-                    style={{width:"100%",padding:"6px 10px",borderRadius:10,border:"1px solid #B8E02040",
-                      background:"#0d1508",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-                    <span style={{fontSize:12,color:"#B8E020",fontWeight:700}}>
+                    style={{width:"100%",padding:"6px 10px",borderRadius:"var(--pi-r-md)",border:"1px solid var(--pi-lime-line)",
+                      background:"var(--pi-lime-wash)",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+                    <span style={{fontSize:"var(--pi-fs-label)",color:"var(--pi-lime)",fontWeight:"var(--pi-fw-bold)"}}>
                       👥 {totalCount} membre{totalCount>1?"s":""}
-                      {liveCount>0&&<span style={{fontSize:10,color:"#22c55e",marginLeft:6}}>({liveCount} inscrit{liveCount>1?"s":""})</span>}
+                      {liveCount>0&&<span style={{color:"var(--pi-ok)",marginLeft:6}}>({liveCount} inscrit{liveCount>1?"s":""})</span>}
                     </span>
-                    <span style={{fontSize:11,color:"#4b5563"}}>{expandedRosters[r.id]?"▲ Masquer":"▼ Voir la liste"}</span>
+                    <span style={{fontSize:"var(--pi-fs-label)",color:"var(--pi-text-3)"}}>{expandedRosters[r.id]?"▲ Masquer":"▼ Voir la liste"}</span>
                   </button>
                   {expandedRosters[r.id]&&(
-                    <div style={{marginTop:4,background:"#111827",borderRadius:10,padding:"8px 10px",
+                    <div style={{marginTop:4,background:"var(--pi-surface-2)",borderRadius:"var(--pi-r-md)",padding:"var(--pi-s2) var(--pi-s3)",
                       display:"flex",flexDirection:"column",gap:3,maxHeight:200,overflowY:"auto"}}>
                       {livePlayers.sort((a,b)=>a.number-b.number).map(p=>(
-                        <div key={p.id} style={{display:"flex",alignItems:"center",gap:8,padding:"3px 0",
-                          borderBottom:"1px solid #1f2937"}}>
-                          <span style={{fontFamily:"'Barlow Condensed',sans-serif",fontWeight:900,fontSize:13,
-                            color:"#B8E020",width:24,flexShrink:0}}>#{p.number}</span>
-                          <span style={{fontSize:12,color:"#fff",flex:1}}>{p.name}</span>
-                          <span style={{fontSize:10,color:"#4b5563"}}>{p.gender==="F"?"F":"H"}</span>
-                          {onOpenDossier&&<button onClick={()=>onOpenDossier(p.id)}
-                            style={{fontSize:10,padding:"2px 6px",borderRadius:6,border:"1px solid #374151",
-                              background:"#1f2937",color:"#9ca3af",cursor:"pointer"}}>Profil</button>}
-                          {onRemovePlayer&&<button onClick={()=>{if(window.confirm("Supprimer "+p.name+" ?"))onRemovePlayer(p.id);}}
-                            style={{fontSize:10,padding:"2px 6px",borderRadius:6,border:"1px solid #ef444440",
-                              background:"#ef444415",color:"#ef4444",cursor:"pointer"}}
-                            onMouseEnter={e=>e.currentTarget.style.background="#ef444430"}
-                            onMouseLeave={e=>e.currentTarget.style.background="#ef444415"}>Supprimer</button>}
+                        <div key={p.id} style={{display:"flex",alignItems:"center",gap:"var(--pi-s2)",padding:"3px 0",
+                          borderBottom:"1px solid var(--pi-line)"}}>
+                          <span style={{fontFamily:"var(--pi-font-display)",fontWeight:900,fontSize:13,
+                            color:"var(--pi-lime)",width:24,flexShrink:0}}>#{p.number}</span>
+                          <span style={{fontSize:"var(--pi-fs-body)",color:"var(--pi-text)",flex:1}}>{p.name}</span>
+                          <span style={{fontSize:"var(--pi-fs-label)",color:"var(--pi-text-3)"}}>{p.gender==="F"?"F":"H"}</span>
+                          {onOpenDossier&&<Button variant="secondary" size="sm" onClick={()=>onOpenDossier(p.id)}>Profil</Button>}
+                          {onRemovePlayer&&<Button variant="danger" size="sm"
+                            onClick={()=>{if(window.confirm("Supprimer "+p.name+" ?"))onRemovePlayer(p.id);}}>Supprimer</Button>}
                         </div>
                       ))}
                       {templateOnly.map((e,i)=>(
-                        <div key={"t"+i} style={{display:"flex",alignItems:"center",gap:8,padding:"3px 0",
-                          borderBottom:"1px solid #1f2937",opacity:0.5}}>
-                          <span style={{width:24,flexShrink:0,fontSize:11,color:"#4b5563"}}>—</span>
-                          <span style={{fontSize:12,color:"#9ca3af",flex:1}}>{e.name}</span>
-                          <span style={{fontSize:10,color:"#4b5563"}}>{e.gender==="F"?"F":"H"}</span>
+                        <div key={"t"+i} style={{display:"flex",alignItems:"center",gap:"var(--pi-s2)",padding:"3px 0",
+                          borderBottom:"1px solid var(--pi-line)",opacity:.5}}>
+                          <span style={{width:24,flexShrink:0,fontSize:"var(--pi-fs-label)",color:"var(--pi-text-3)"}}>—</span>
+                          <span style={{fontSize:"var(--pi-fs-body)",color:"var(--pi-text-2)",flex:1}}>{e.name}</span>
+                          <span style={{fontSize:"var(--pi-fs-label)",color:"var(--pi-text-3)"}}>{e.gender==="F"?"F":"H"}</span>
                         </div>
                       ))}
                     </div>
                   )}
                 </div>
               )}
-              <div style={{display:"flex",gap:6,marginBottom:8}}>
-                <button onClick={()=>setEditIdx(i)} style={{...S.btn(),flex:1,padding:"7px",fontSize:11}}>✏️ Modifier</button>
-                <button onClick={()=>onActivate(i)} style={{...S.btn(isActive?"#374151":"#B8E020"),flex:1,padding:"7px",fontSize:11,opacity:isActive?0.5:1}}>{isActive?"✓ Active":"▶ Activer"}</button>
-                <button onClick={()=>onDeleteRoster&&onDeleteRoster(i)}
-                  style={{...S.btn("#ef444420"),flex:1,padding:"7px",fontSize:11,color:"#ef4444",border:"1px solid #ef444440"}}
-                  onMouseEnter={e=>{e.currentTarget.style.background="#ef444430";}}
-                  onMouseLeave={e=>{e.currentTarget.style.background="#ef444420";}}>
-                  🗑 Supprimer
-                </button>
+              <div style={{display:"flex",gap:"var(--pi-s2)",marginBottom:"var(--pi-s3)"}}>
+                <Button variant="secondary" size="sm" style={{flex:1}} onClick={()=>setEditIdx(i)}>✏️ Modifier</Button>
+                <Button variant={isActive?"secondary":"primary"} size="sm" style={{flex:1}} disabled={isActive} onClick={()=>onActivate(i)}>
+                  {isActive?"✓ Active":"▶ Activer"}
+                </Button>
+                <Button variant="danger" size="sm" style={{flex:1}}
+                  onClick={()=>onDeleteRoster&&onDeleteRoster(i)}>🗑 Supprimer</Button>
               </div>
-              <button onClick={()=>generateQR(r)}
-                style={{...S.btn(code?"#111827":"#0d1508"),width:"100%",padding:"8px",fontSize:12,
-                  border:"1px solid "+(code?"#374151":"#B8E02040"),color:code?"#6b7280":"#B8E020"}}>
+              <Button variant="secondary" block onClick={()=>generateQR(r)}
+                style={code?undefined:{borderColor:"var(--pi-lime-line)",color:"var(--pi-lime)",background:"var(--pi-lime-wash)"}}>
                 📲 {code?"Voir / Régénérer le QR":"Générer le QR code"}
-              </button>
-            </div>
+              </Button>
+            </Panel>
           );
         })}
       </div>
-      <button onClick={onCreateRoster}
-        style={{...S.btn(),width:"100%",padding:"12px",fontSize:13,border:"1px dashed #374151"}}>
+      <Button variant="secondary" block onClick={onCreateRoster} style={{border:"1px dashed var(--pi-line-strong)"}}>
         {t.newList}
-      </button>
+      </Button>
     </div>
   );
 }
